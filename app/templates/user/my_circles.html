@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}我的圈子 - 在线圈书系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3><i class="bi bi-people"></i> 我的圈子</h3>
+    <a href="{{ url_for('circles.create') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> 创建新圈子
+    </a>
+</div>
+
+{% if user_circles %}
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    {% for circle, membership in user_circles %}
+    <div class="col">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start mb-3">
+                    {% if circle.avatar %}
+                    <img src="{{ circle.avatar }}" class="rounded-circle me-3" width="60" height="60">
+                    {% else %}
+                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px; font-size: 1.5rem;">
+                        <i class="bi bi-people"></i>
+                    </div>
+                    {% endif %}
+                    <div class="flex-grow-1">
+                        <h5 class="card-title mb-1">
+                            <a href="{{ url_for('circles.view', circle_id=circle.id) }}" class="text-decoration-none text-dark">
+                                {{ circle.name }}
+                            </a>
+                        </h5>
+                        <div class="small text-muted">
+                            <span><i class="bi bi-person"></i> {{ circle.get_member_count() }} 成员</span>
+                            <span class="mx-2">·</span>
+                            <span><i class="bi bi-file-text"></i> {{ circle.get_note_count() }} 笔记</span>
+                        </div>
+                        {% if membership.role == 'creator' %}
+                        <span class="badge bg-primary mt-2">创建者</span>
+                        {% elif membership.role == 'admin' %}
+                        <span class="badge bg-info mt-2">管理员</span>
+                        {% else %}
+                        <span class="badge bg-secondary mt-2">成员</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <p class="card-text text-secondary small" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                    {{ circle.description or '暂无简介' }}
+                </p>
+            </div>
+            <div class="card-footer bg-white">
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('circles.view', circle_id=circle.id) }}" class="btn btn-outline-primary btn-sm flex-grow-1">
+                        进入圈子
+                    </a>
+                    {% if membership.role != 'creator' %}
+                    <form action="{{ url_for('circles.leave', circle_id=circle.id) }}" method="POST" onsubmit="return confirm('确定要退出这个圈子吗？')">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                            退出
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-people text-muted" style="font-size: 4rem;"></i>
+    <p class="text-muted mt-3">暂无加入任何圈子</p>
+    <div class="d-flex justify-content-center gap-2">
+        <a href="{{ url_for('circles.list') }}" class="btn btn-primary">
+            <i class="bi bi-search"></i> 发现圈子
+        </a>
+        <a href="{{ url_for('circles.create') }}" class="btn btn-outline-primary">
+            <i class="bi bi-plus-circle"></i> 创建圈子
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

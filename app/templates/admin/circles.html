@@ -1,0 +1,101 @@
+{% extends "admin/base.html" %}
+
+{% block title %}圈子管理 - 管理后台{% endblock %}
+
+{% block content %}
+<h1 class="h2 mb-4">圈子管理</h1>
+
+<div class="card">
+    <div class="card-body">
+        {% if circles.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>圈子名称</th>
+                        <th>创建者</th>
+                        <th>成员数</th>
+                        <th>笔记数</th>
+                        <th>创建时间</th>
+                        <th>公开性</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for circle in circles.items %}
+                    <tr>
+                        <td>{{ circle.id }}</td>
+                        <td>
+                            <a href="{{ url_for('circles.view', circle_id=circle.id) }}" class="text-decoration-none" target="_blank">
+                                {{ circle.name }}
+                            </a>
+                        </td>
+                        <td>{{ circle.creator.username }}</td>
+                        <td>{{ circle.get_member_count() }}</td>
+                        <td>{{ circle.get_note_count() }}</td>
+                        <td>{{ circle.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            {% if circle.is_public %}
+                            <span class="badge bg-success">公开</span>
+                            {% else %}
+                            <span class="badge bg-warning">私有</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('circles.view', circle_id=circle.id) }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                <i class="bi bi-eye"></i> 查看
+                            </a>
+                            <form action="{{ url_for('admin.delete_circle', circle_id=circle.id) }}" method="POST" class="d-inline" onsubmit="return confirm('确定要删除这个圈子吗？所有成员将收到通知。')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-trash"></i> 删除
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if circles.pages > 1 %}
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center">
+                {% if circles.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('admin.circles', page=circles.prev_num) }}">上一页</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">上一页</span></li>
+                {% endif %}
+                
+                {% for page_num in circles.iter_pages() %}
+                {% if page_num %}
+                {% if page_num == circles.page %}
+                <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+                {% else %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('admin.circles', page=page_num) }}">{{ page_num }}</a>
+                </li>
+                {% endif %}
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+                {% endfor %}
+                
+                {% if circles.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('admin.circles', page=circles.next_num) }}">下一页</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">下一页</span></li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        {% else %}
+        <p class="text-muted text-center py-3">暂无圈子</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
