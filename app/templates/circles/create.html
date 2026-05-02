@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}创建圈子 - 在线圈书系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-plus-circle"></i> 创建新圈子</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">圈子名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="name" name="name" required placeholder="请输入圈子名称">
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">圈子简介</label>
+                        <textarea class="form-control" id="description" name="description" rows="4" placeholder="请输入圈子简介"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="is_public" name="is_public" checked>
+                            <label class="form-check-label" for="is_public">
+                                公开圈子（所有人可见，可自由加入）
+                            </label>
+                        </div>
+                        <small class="text-muted">如果不勾选，将创建私有圈子，需要申请或邀请才能加入</small>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-circle"></i> 创建圈子
+                        </button>
+                        <a href="{{ url_for('circles.list') }}" class="btn btn-outline-secondary">
+                            取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

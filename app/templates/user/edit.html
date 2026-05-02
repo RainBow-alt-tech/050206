@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}编辑资料 - 在线圈书系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-pencil"></i> 编辑个人资料</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="row mb-4">
+                        <div class="col-md-6 text-center">
+                            {% if current_user.avatar %}
+                            <img src="{{ current_user.avatar }}" class="rounded-circle mb-3" width="120" height="120">
+                            {% else %}
+                            <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 120px; height: 120px; font-size: 3rem;">
+                                <i class="bi bi-person"></i>
+                            </div>
+                            {% endif %}
+                            <div>
+                                <label for="avatar" class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-camera"></i> 更换头像
+                                </label>
+                                <input type="file" class="d-none" id="avatar" name="avatar" accept="image/*">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="username" class="form-label">用户名</label>
+                            <input type="text" class="form-control" id="username" value="{{ current_user.username }}" disabled>
+                            <small class="text-muted">用户名不可修改</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="nickname" class="form-label">昵称</label>
+                            <input type="text" class="form-control" id="nickname" name="nickname" value="{{ current_user.nickname or '' }}" placeholder="请输入昵称">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="email" class="form-label">邮箱</label>
+                        <input type="email" class="form-control" id="email" name="email" value="{{ current_user.email }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="bio" class="form-label">个人简介</label>
+                        <textarea class="form-control" id="bio" name="bio" rows="4" placeholder="介绍一下自己...">{{ current_user.bio or '' }}</textarea>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-save"></i> 保存修改
+                        </button>
+                        <a href="{{ url_for('user.profile') }}" class="btn btn-outline-secondary">
+                            取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

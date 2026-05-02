@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}编辑圈子 - 在线圈书系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-gear"></i> 编辑圈子 - {{ circle.name }}</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">圈子名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="name" name="name" required value="{{ circle.name }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">圈子简介</label>
+                        <textarea class="form-control" id="description" name="description" rows="4">{{ circle.description or '' }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="is_public" name="is_public" {% if circle.is_public %}checked{% endif %}>
+                            <label class="form-check-label" for="is_public">
+                                公开圈子（所有人可见，可自由加入）
+                            </label>
+                        </div>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-save"></i> 保存修改
+                        </button>
+                        <a href="{{ url_for('circles.view', circle_id=circle.id) }}" class="btn btn-outline-secondary">
+                            取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

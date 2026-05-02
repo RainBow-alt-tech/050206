@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}{{ note.title }} - 在线圈书系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .note-content {
+        line-height: 1.8;
+        font-size: 1.05rem;
+    }
+    .note-content img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 8px;
+        margin: 10px 0;
+    }
+    .action-btn.active {
+        color: #dc3545 !important;
+    }
+    .action-btn.active i {
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('circles.view', circle_id=circle.id) }}">{{ circle.name }}</a></li>
+                <li class="breadcrumb-item active">{{ note.title[:20] }}{% if note.title|length > 20 %}...{% endif %}</li>
+            </ol>
+        </nav>
+        
+        <div class="card">
+            <div class="card-body">
+                <h2 class="card-title mb-3">{{ note.title }}</h2>
+                <div class="d-flex align-items-center text-muted mb-4">
+                    <div class="d-flex align-items-center me-3">
+                        {% if note.author.avatar %}
+                        <img src="{{ note.author.avatar }}" class="rounded-circle me-2" width="32" height="32">
+                        {% else %}
+                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
+                            <i class="bi bi-person"></i>
+                        </div>
+                        {% endif %}
+                        <span>{{ note.author.nickname or note.author.username }}</span>
+                    </div>
+                    <span class="me-3"><i class="bi bi-clock"></i> {{ note.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                    <span class="me-3"><i class="bi bi-eye"></i> {{ note.view_count }} 阅读</span>
+                    {% if note.category %}
+                    <span class="badge bg-secondary">{{ note.category }}</span>
+                    {% endif %}
+                </div>
+                
+                <div class="note-content mb-4">
+                    {{ note.content | replace('\n', '<br>') | safe }}
+                </div>
+                
+                {% if note.get_images_list() %}
+                <div class="mb-4">
+                    <h5 class="mb-3">图片附件</h5>
+                    <div class="row g-2">
+                        {% for img in note.get_images_list() %}
+                        <div class="col-6 col-md-4">
+                            <a href="{{ img }}" target="_blank">
+                                <img src="{{ img }}" class="img-fluid rounded" alt="图片">
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <hr>
+                
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex gap-4">
+                        {% if current_user.is_authenticated %}
+                        <button class="btn btn-link text-decoration-none action-btn {% if is_liked %}active{% endif %}" id="likeBtn" onclick="toggleLike()">
+                            <i class="bi bi-heart{% if is_liked %}-fill{% endif %}"></i> 
+                            <span id="likeCount">{{ like_count }}</span> 点赞
+                        </button>
+                        <button class="btn btn-link text-decoration-none action-btn {% if is_favorited %}active{% endif %}" id="favoriteBtn" onclick="toggleFavorite()">
+                            <i class="bi bi-star{% if is_favorited %}-fill{% endif %}"></i> 
+                            收藏
+                        </button>
+                        {% else %}
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-link text-decoration-none">
+                            <i class="bi bi-heart"></i> {{ like_count }} 点赞
+                        </a>
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-link text-decoration-none">
+                            <i class="bi bi-star"></i> 收藏
+                        </a>
+                        {% endif %}
+                        <span class="btn btn-link text-decoration-none disabled">
+                            <i class="bi bi-chat"></i> {{ comment_count }} 评论
+                        </span>
+                    </div>
+                    <div>
+                        {% if is_author or current_user.is_admin %}
+                        <a href="{{ url_for('notes.edit', note_id=note.id) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-pencil"></i> 编辑
+                        </a>
+                        <form action="{{ url_for('notes.delete', note_id=note.id) }}" method="POST" class="d-inline" onsubmit="return confirm('确定要删除这篇笔记吗？')">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-trash"></i> 删除
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-chat"></i> 评论 ({{ comment_count }})</h5>
+            </div>
+            <div class="card-body">
+                {% if current_user.is_authenticated %}
+                <form action="{{ url_for('notes.comment', note_id=note.id) }}" method="POST" class="mb-4">
+                    <div class="mb-2">
+                        <textarea class="form-control" name="content" rows="3" required placeholder="写下你的评论..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send"></i> 发表评论
+                    </button>
+                </form>
+                {% else %}
+                <div class="text-center py-3 mb-4 bg-light rounded">
+                    <p class="text-muted mb-0">
+                        <a href="{{ url_for('auth.login') }}">登录</a> 后发表评论
+                    </p>
+                </div>
+                {% endif %}
+                
+                {% if comments %}
+                {% for comment in comments %}
+                <div class="border-bottom pb-3 mb-3">
+                    <div class="d-flex align-items-start">
+                        {% if comment.author.avatar %}
+                        <img src="{{ comment.author.avatar }}" class="rounded-circle me-2" width="40" height="40">
+                        {% else %}
+                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-2" style="width: 40px; height: 40px;">
+                            <i class="bi bi-person"></i>
+                        </div>
+                        {% endif %}
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <strong>{{ comment.author.nickname or comment.author.username }}</strong>
+                                    <small class="text-muted ms-2">{{ comment.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                                </div>
+                            </div>
+                            <p class="mb-0 mt-1">{{ comment.content }}</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-chat-square-dots text-muted" style="font-size: 2rem;"></i>
+                    <p class="text-muted mt-2">暂无评论，快来抢沙发吧！</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h5 class="card-title mb-0"><i class="bi bi-people"></i> 所属圈子</h5>
+            </div>
+            <div class="card-body">
+                <a href="{{ url_for('circles.view', circle_id=circle.id) }}" class="text-decoration-none">
+                    <div class="d-flex align-items-center">
+                        {% if circle.avatar %}
+                        <img src="{{ circle.avatar }}" class="rounded-circle me-3" width="50" height="50">
+                        {% else %}
+                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                            <i class="bi bi-people"></i>
+                        </div>
+                        {% endif %}
+                        <div>
+                            <h6 class="mb-0">{{ circle.name }}</h6>
+                            <small class="text-muted">{{ circle.get_member_count() }} 成员 · {{ circle.get_note_count() }} 笔记</small>
+                        </div>
+                    </div>
+                </a>
+                {% if current_user.is_authenticated and not is_member and circle.is_public %}
+                <form action="{{ url_for('circles.join', circle_id=circle.id) }}" method="POST" class="mt-3">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-person-plus"></i> 加入圈子
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleLike() {
+    fetch('{{ url_for("notes.like", note_id=note.id) }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const btn = document.getElementById('likeBtn');
+            const icon = btn.querySelector('i');
+            const count = document.getElementById('likeCount');
+            
+            if (data.liked) {
+                btn.classList.add('active');
+                icon.classList.remove('bi-heart');
+                icon.classList.add('bi-heart-fill');
+            } else {
+                btn.classList.remove('active');
+                icon.classList.remove('bi-heart-fill');
+                icon.classList.add('bi-heart');
+            }
+            count.textContent = data.count;
+        }
+    });
+}
+
+function toggleFavorite() {
+    fetch('{{ url_for("notes.favorite", note_id=note.id) }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const btn = document.getElementById('favoriteBtn');
+            const icon = btn.querySelector('i');
+            
+            if (data.favorited) {
+                btn.classList.add('active');
+                icon.classList.remove('bi-star');
+                icon.classList.add('bi-star-fill');
+            } else {
+                btn.classList.remove('active');
+                icon.classList.remove('bi-star-fill');
+                icon.classList.add('bi-star');
+            }
+        }
+    });
+}
+</script>
+{% endblock %}
