@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}编辑笔记 - 在线圈书系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .note-editor {
+        min-height: 300px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-pencil-square"></i> 编辑笔记</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">标题 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" required value="{{ note.title }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="category" class="form-label">分类</label>
+                        <select class="form-select" id="category" name="category">
+                            <option value="">请选择分类（可选）</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {% if note.category == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="content" class="form-label">内容 <span class="text-danger">*</span></label>
+                        <textarea class="form-control note-editor" id="content" name="content" rows="10" required>{{ note.content }}</textarea>
+                    </div>
+                    {% if note.get_images_list() %}
+                    <div class="mb-3">
+                        <label class="form-label">现有图片</label>
+                        <div class="d-flex flex-wrap">
+                            {% for img in note.get_images_list() %}
+                            <div class="position-relative me-2 mb-2">
+                                <img src="{{ img }}" class="rounded" style="max-height: 100px;">
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label for="images" class="form-label">添加更多图片（可选）</label>
+                        <input type="file" class="form-control" id="images" name="images" multiple accept="image/*">
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-save"></i> 保存修改
+                        </button>
+                        <a href="{{ url_for('notes.view', note_id=note.id) }}" class="btn btn-outline-secondary">
+                            取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,491 @@
+{% extends "admin/base.html" %}
+
+{% block title %}仪表盘 - 管理后台{% endblock %}
+
+{% block content %}
+<h1 class="h2 mb-4">仪表盘</h1>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form id="rangeForm" method="GET" class="row g-3 align-items-center">
+            <div class="col-auto">
+                <label class="form-label mb-0">时间范围:</label>
+            </div>
+            <div class="col-auto">
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn {% if current_range == 'day' %}btn-primary{% else %}btn-outline-primary{% endif %}" data-range="day">
+                        今天
+                    </button>
+                    <button type="button" class="btn {% if current_range == 'week' %}btn-primary{% else %}btn-outline-primary{% endif %}" data-range="week">
+                        本周
+                    </button>
+                    <button type="button" class="btn {% if current_range == 'month' %}btn-primary{% else %}btn-outline-primary{% endif %}" data-range="month">
+                        本月
+                    </button>
+                    <button type="button" class="btn {% if current_range == 'year' %}btn-primary{% else %}btn-outline-primary{% endif %}" data-range="year">
+                        全年
+                    </button>
+                </div>
+            </div>
+            <div class="col-auto">
+                <small class="text-muted">
+                    <i class="bi bi-calendar3"></i> {{ start_date.strftime('%Y-%m-%d') }} 至 {{ end_date.strftime('%Y-%m-%d') }}
+                </small>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4 mb-4">
+    <div class="col">
+        <div class="card stat-card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0">总用户数</h6>
+                        <h2 class="mb-0">{{ user_count }}</h2>
+                        <small class="opacity-75">
+                            <i class="bi bi-arrow-{% if new_users_period > 0 %}up{% else %}down{% endif %}"></i>
+                            本期新增: {{ new_users_period }}
+                        </small>
+                    </div>
+                    <i class="bi bi-people" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card stat-card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0">总笔记数</h6>
+                        <h2 class="mb-0">{{ note_count }}</h2>
+                        <small class="opacity-75">
+                            <i class="bi bi-arrow-{% if new_notes_period > 0 %}up{% else %}down{% endif %}"></i>
+                            本期新增: {{ new_notes_period }}
+                        </small>
+                    </div>
+                    <i class="bi bi-file-text" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card stat-card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0">总圈子数</h6>
+                        <h2 class="mb-0">{{ circle_count }}</h2>
+                        <small class="opacity-75">
+                            <i class="bi bi-person-check"></i> 活跃用户: {{ active_users }}
+                        </small>
+                    </div>
+                    <i class="bi bi-circle" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card stat-card bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0">待审核</h6>
+                        <h2 class="mb-0">{{ pending_notes + pending_comments }}</h2>
+                        <small>
+                            笔记: {{ pending_notes }} | 评论: {{ pending_comments }}
+                        </small>
+                        {% if pending_notes > 0 or pending_comments > 0 %}
+                        <div class="mt-2">
+                            <a href="{{ url_for('admin.notes', status='pending') }}" class="btn btn-sm btn-danger">
+                                <i class="bi bi-exclamation-triangle"></i> 立即处理
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <i class="bi bi-clock-history" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-graph-up"></i> 数据趋势</h5>
+                <div class="spinner-border spinner-border-sm text-primary d-none" id="chartLoading" role="status">
+                    <span class="visually-hidden">加载中...</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="chartContainer" style="min-height: 300px;">
+                    <canvas id="trendChart"></canvas>
+                </div>
+                <div id="chartEmpty" class="text-center py-5 d-none">
+                    <i class="bi bi-bar-chart text-muted" style="font-size: 3rem;"></i>
+                    <p class="text-muted mt-2">暂无数据</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-pie-chart"></i> 笔记分类分布</h5>
+            </div>
+            <div class="card-body">
+                <div id="categoryChartContainer" style="min-height: 250px;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+                <div id="categoryChartEmpty" class="text-center py-5 d-none">
+                    <i class="bi bi-pie-chart text-muted" style="font-size: 3rem;"></i>
+                    <p class="text-muted mt-2">暂无分类数据</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-people"></i> 最近注册用户</h5>
+                <a href="{{ url_for('admin.users') }}" class="text-decoration-none small">查看全部 →</a>
+            </div>
+            <div class="card-body">
+                {% if recent_users %}
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm">
+                        <thead>
+                            <tr>
+                                <th>用户名</th>
+                                <th>邮箱</th>
+                                <th>注册时间</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in recent_users %}
+                            <tr>
+                                <td>{{ user.username }}</td>
+                                <td>{{ user.email[:20] }}{% if user.email|length > 20 %}...{% endif %}</td>
+                                <td>{{ user.created_at.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    {% if user.is_admin %}
+                                    <span class="badge bg-danger">管理员</span>
+                                    {% elif user.is_active %}
+                                    <span class="badge bg-success">正常</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">禁用</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-people text-muted" style="font-size: 2rem;"></i>
+                    <p class="text-muted mt-2">暂无用户数据</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-file-text"></i> 最近发布笔记</h5>
+                <a href="{{ url_for('admin.notes') }}" class="text-decoration-none small">查看全部 →</a>
+            </div>
+            <div class="card-body">
+                {% if recent_notes %}
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm">
+                        <thead>
+                            <tr>
+                                <th>标题</th>
+                                <th>作者</th>
+                                <th>圈子</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for note in recent_notes %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('notes.view', note_id=note.id) }}" class="text-decoration-none">
+                                        {{ note.title[:15] }}{% if note.title|length > 15 %}...{% endif %}
+                                    </a>
+                                </td>
+                                <td>{{ note.author.username }}</td>
+                                <td>{{ note.circle.name[:10] }}{% if note.circle.name|length > 10 %}...{% endif %}</td>
+                                <td>
+                                    {% if note.is_approved %}
+                                    <span class="badge bg-success">已审核</span>
+                                    {% else %}
+                                    <span class="badge bg-warning">待审核</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-file-text text-muted" style="font-size: 2rem;"></i>
+                    <p class="text-muted mt-2">暂无笔记数据</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-trophy"></i> 活跃用户排行</h5>
+            </div>
+            <div class="card-body">
+                {% if top_users %}
+                <div class="list-group list-group-flush">
+                    {% for user, note_count in top_users %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div class="d-flex align-items-center">
+                            <span class="badge rounded-pill {% if loop.index == 1 %}bg-warning{% elif loop.index == 2 %}bg-secondary{% elif loop.index == 3 %}bg-info{% else %}bg-light text-dark{% endif %} me-3">
+                                {% if loop.index == 1 %}<i class="bi bi-award"></i>{% endif %}
+                                {{ loop.index }}
+                            </span>
+                            <div>
+                                <h6 class="mb-0">{{ user.nickname or user.username }}</h6>
+                                <small class="text-muted">@{{ user.username }}</small>
+                            </div>
+                        </div>
+                        <span class="badge bg-primary rounded-pill">{{ note_count }} 篇</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-trophy text-muted" style="font-size: 2rem;"></i>
+                    <p class="text-muted mt-2">暂无排行数据</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-circle"></i> 热门圈子排行</h5>
+            </div>
+            <div class="card-body">
+                {% if top_circles %}
+                <div class="list-group list-group-flush">
+                    {% for circle, note_count in top_circles %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div class="d-flex align-items-center">
+                            <span class="badge rounded-pill {% if loop.index == 1 %}bg-warning{% elif loop.index == 2 %}bg-secondary{% elif loop.index == 3 %}bg-info{% else %}bg-light text-dark{% endif %} me-3">
+                                {% if loop.index == 1 %}<i class="bi bi-award"></i>{% endif %}
+                                {{ loop.index }}
+                            </span>
+                            <div>
+                                <a href="{{ url_for('circles.view', circle_id=circle.id) }}" class="text-decoration-none">
+                                    <h6 class="mb-0">{{ circle.name }}</h6>
+                                </a>
+                                <small class="text-muted">
+                                    <i class="bi bi-person"></i> {{ circle.get_member_count() }} 成员
+                                </small>
+                            </div>
+                        </div>
+                        <span class="badge bg-primary rounded-pill">{{ note_count }} 篇</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-circle text-muted" style="font-size: 2rem;"></i>
+                    <p class="text-muted mt-2">暂无排行数据</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var currentRange = '{{ current_range }}';
+    var trendChart = null;
+    var categoryChart = null;
+    
+    function loadChartData(range) {
+        var chartLoading = document.getElementById('chartLoading');
+        chartLoading.classList.remove('d-none');
+        
+        fetch('{{ url_for('admin.chart_data') }}?range=' + range)
+            .then(response => response.json())
+            .then(data => {
+                chartLoading.classList.add('d-none');
+                renderTrendChart(data);
+                renderCategoryChart(data);
+            })
+            .catch(error => {
+                chartLoading.classList.add('d-none');
+                console.error('加载图表数据失败:', error);
+                document.getElementById('chartContainer').classList.add('d-none');
+                document.getElementById('chartEmpty').classList.remove('d-none');
+            });
+    }
+    
+    function renderTrendChart(data) {
+        var ctx = document.getElementById('trendChart').getContext('2d');
+        
+        if (trendChart) {
+            trendChart.destroy();
+        }
+        
+        var hasData = data.user_trend.some(v => v > 0) || 
+                      data.note_trend.some(v => v > 0) ||
+                      data.comment_trend.some(v => v > 0);
+        
+        if (!hasData) {
+            document.getElementById('chartContainer').classList.add('d-none');
+            document.getElementById('chartEmpty').classList.remove('d-none');
+            return;
+        }
+        
+        document.getElementById('chartContainer').classList.remove('d-none');
+        document.getElementById('chartEmpty').classList.add('d-none');
+        
+        trendChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.labels,
+                datasets: [
+                    {
+                        label: '新增用户',
+                        data: data.user_trend,
+                        borderColor: '#0d6efd',
+                        backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: '新增笔记',
+                        data: data.note_trend,
+                        borderColor: '#198754',
+                        backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: '新增评论',
+                        data: data.comment_trend,
+                        borderColor: '#0dcaf0',
+                        backgroundColor: 'rgba(13, 202, 240, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    function renderCategoryChart(data) {
+        var ctx = document.getElementById('categoryChart').getContext('2d');
+        
+        if (categoryChart) {
+            categoryChart.destroy();
+        }
+        
+        if (!data.category_data || data.category_data.length === 0) {
+            document.getElementById('categoryChartContainer').classList.add('d-none');
+            document.getElementById('categoryChartEmpty').classList.remove('d-none');
+            return;
+        }
+        
+        document.getElementById('categoryChartContainer').classList.remove('d-none');
+        document.getElementById('categoryChartEmpty').classList.add('d-none');
+        
+        var colors = [
+            '#0d6efd', '#198754', '#ffc107', '#dc3545',
+            '#0dcaf0', '#6f42c1', '#fd7e14', '#20c997'
+        ];
+        
+        var backgroundColors = data.category_labels.map((_, i) => colors[i % colors.length]);
+        
+        categoryChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: data.category_labels,
+                datasets: [{
+                    data: data.category_data,
+                    backgroundColor: backgroundColors,
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            usePointStyle: true
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    document.querySelectorAll('[data-range]').forEach(btn => {
+        btn.addEventListener('click', function() {
+            var range = this.dataset.range;
+            window.location.href = '{{ url_for('admin.index') }}?range=' + range;
+        });
+    });
+    
+    loadChartData(currentRange);
+});
+</script>
+{% endblock %}

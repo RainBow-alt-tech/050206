@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}{{ circle.name }} - 成员列表{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('circles.list') }}">圈子</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('circles.view', circle_id=circle.id) }}">{{ circle.name }}</a></li>
+        <li class="breadcrumb-item active">成员列表</li>
+    </ol>
+</nav>
+
+<h3 class="mb-4"><i class="bi bi-people"></i> {{ circle.name }} - 成员列表 ({{ circle.get_member_count() }})</h3>
+
+{% if members.items %}
+{% for user, membership in members.items %}
+<div class="card mb-2">
+    <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center">
+                {% if user.avatar %}
+                <img src="{{ user.avatar }}" class="rounded-circle me-3" width="50" height="50">
+                {% else %}
+                <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                    <i class="bi bi-person"></i>
+                </div>
+                {% endif %}
+                <div>
+                    <h6 class="mb-0">{{ user.nickname or user.username }}</h6>
+                    <small class="text-muted">@{{ user.username }}</small>
+                    <div class="mt-1">
+                        {% if membership.role == 'creator' %}
+                        <span class="badge bg-primary">创建者</span>
+                        {% elif membership.role == 'admin' %}
+                        <span class="badge bg-info">管理员</span>
+                        {% else %}
+                        <span class="badge bg-secondary">成员</span>
+                        {% endif %}
+                        <span class="text-muted small ms-2">
+                            加入于 {{ membership.joined_at.strftime('%Y-%m-%d') }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            {% if user_role in ['creator', 'admin'] or current_user.is_admin %}
+                {% if membership.role != 'creator' %}
+                <div>
+                    {% if membership.role == 'member' %}
+                    <button class="btn btn-outline-primary btn-sm">设为管理员</button>
+                    {% elif membership.role == 'admin' %}
+                    <button class="btn btn-outline-secondary btn-sm">取消管理员</button>
+                    {% endif %}
+                    {% if user_role == 'creator' or current_user.is_admin %}
+                    <button class="btn btn-outline-danger btn-sm">移除</button>
+                    {% endif %}
+                </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% if members.pages > 1 %}
+<nav aria-label="Page navigation">
+    <ul class="pagination justify-content-center">
+        {% if members.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('circles.members', circle_id=circle.id, page=members.prev_num) }}">上一页</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">上一页</span></li>
+        {% endif %}
+        
+        {% for page_num in members.iter_pages() %}
+        {% if page_num %}
+        {% if page_num == members.page %}
+        <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+        {% else %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('circles.members', circle_id=circle.id, page=page_num) }}">{{ page_num }}</a>
+        </li>
+        {% endif %}
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">...</span></li>
+        {% endif %}
+        {% endfor %}
+        
+        {% if members.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('circles.members', circle_id=circle.id, page=members.next_num) }}">下一页</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">下一页</span></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-people text-muted" style="font-size: 4rem;"></i>
+    <p class="text-muted mt-3">暂无成员</p>
+</div>
+{% endif %}
+{% endblock %}

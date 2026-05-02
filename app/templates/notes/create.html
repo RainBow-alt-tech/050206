@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}发布笔记 - {{ circle.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .note-editor {
+        min-height: 300px;
+    }
+    .image-preview {
+        max-height: 150px;
+        margin-right: 10px;
+        margin-bottom: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-pencil-square"></i> 发布笔记 - 
+                    <a href="{{ url_for('circles.view', circle_id=circle.id) }}" class="text-white text-decoration-none">{{ circle.name }}</a>
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">标题 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" required placeholder="请输入笔记标题">
+                    </div>
+                    <div class="mb-3">
+                        <label for="category" class="form-label">分类</label>
+                        <select class="form-select" id="category" name="category">
+                            <option value="">请选择分类（可选）</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">或者输入新分类名称</small>
+                        <input type="text" class="form-control mt-1" name="category" placeholder="新分类名称">
+                    </div>
+                    <div class="mb-3">
+                        <label for="content" class="form-label">内容 <span class="text-danger">*</span></label>
+                        <textarea class="form-control note-editor" id="content" name="content" rows="10" required placeholder="请输入笔记内容"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="images" class="form-label">上传图片（可选，可多选）</label>
+                        <input type="file" class="form-control" id="images" name="images" multiple accept="image/*">
+                        <small class="text-muted">支持 JPG、PNG、GIF 格式，单张不超过 16MB</small>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-send"></i> 发布笔记
+                        </button>
+                        <a href="{{ url_for('circles.view', circle_id=circle.id) }}" class="btn btn-outline-secondary">
+                            取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

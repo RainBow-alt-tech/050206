@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}我的收藏 - 在线圈书系统{% endblock %}
+
+{% block content %}
+<h3 class="mb-4"><i class="bi bi-heart"></i> 我的收藏</h3>
+
+{% if favorites.items %}
+{% for fav in favorites.items %}
+{% set note = fav.note %}
+<div class="card mb-3 note-card">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+                <h5 class="card-title mb-1">
+                    <a href="{{ url_for('notes.view', note_id=note.id) }}" class="text-decoration-none text-dark">
+                        {{ note.title }}
+                    </a>
+                </h5>
+                <small class="text-muted">
+                    <i class="bi bi-person"></i> {{ note.author.nickname or note.author.username }}
+                    <span class="mx-2">·</span>
+                    <i class="bi bi-people"></i> 
+                    <a href="{{ url_for('circles.view', circle_id=note.circle.id) }}" class="text-decoration-none">{{ note.circle.name }}</a>
+                    <span class="mx-2">·</span>
+                    <i class="bi bi-clock"></i> 收藏于 {{ fav.created_at.strftime('%Y-%m-%d %H:%M') }}
+                </small>
+            </div>
+            {% if note.category %}
+            <span class="badge bg-secondary">{{ note.category }}</span>
+            {% endif %}
+        </div>
+        <p class="card-text text-secondary" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+            {{ note.content[:150] }}{% if note.content|length > 150 %}...{% endif %}
+        </p>
+        <div class="d-flex justify-content-between align-items-center">
+            <div class="d-flex gap-3 text-muted small">
+                <span><i class="bi bi-eye"></i> {{ note.view_count }}</span>
+                <span><i class="bi bi-heart"></i> {{ note.get_like_count() }}</span>
+                <span><i class="bi bi-chat"></i> {{ note.get_comment_count() }}</span>
+            </div>
+            <a href="{{ url_for('notes.view', note_id=note.id) }}" class="btn btn-outline-primary btn-sm">
+                查看详情
+            </a>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% if favorites.pages > 1 %}
+<nav aria-label="Page navigation">
+    <ul class="pagination justify-content-center">
+        {% if favorites.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('user.my_favorites', page=favorites.prev_num) }}">上一页</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">上一页</span></li>
+        {% endif %}
+        
+        {% for page_num in favorites.iter_pages() %}
+        {% if page_num %}
+        {% if page_num == favorites.page %}
+        <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+        {% else %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('user.my_favorites', page=page_num) }}">{{ page_num }}</a>
+        </li>
+        {% endif %}
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">...</span></li>
+        {% endif %}
+        {% endfor %}
+        
+        {% if favorites.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('user.my_favorites', page=favorites.next_num) }}">下一页</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">下一页</span></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-heart text-muted" style="font-size: 4rem;"></i>
+    <p class="text-muted mt-3">暂无收藏</p>
+    <a href="{{ url_for('main.index') }}" class="btn btn-primary">
+        <i class="bi bi-search"></i> 去发现精彩内容
+    </a>
+</div>
+{% endif %}
+{% endblock %}

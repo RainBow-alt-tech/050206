@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}我的通知 - 在线圈书系统{% endblock %}
+
+{% block content %}
+<h3 class="mb-4"><i class="bi bi-bell"></i> 我的通知</h3>
+
+{% if notifications.items %}
+{% for notification in notifications.items %}
+<div class="card mb-2 {% if not notification.is_read %}border-primary{% endif %}">
+    <div class="card-body">
+        <div class="d-flex align-items-start">
+            <div class="me-3">
+                {% if notification.type == 'like' %}
+                <i class="bi bi-heart-fill text-danger" style="font-size: 1.5rem;"></i>
+                {% elif notification.type == 'comment' %}
+                <i class="bi bi-chat-fill text-primary" style="font-size: 1.5rem;"></i>
+                {% elif notification.type == 'favorite' %}
+                <i class="bi bi-star-fill text-warning" style="font-size: 1.5rem;"></i>
+                {% elif notification.type == 'join_circle' %}
+                <i class="bi bi-person-plus-fill text-success" style="font-size: 1.5rem;"></i>
+                {% else %}
+                <i class="bi bi-info-circle-fill text-info" style="font-size: 1.5rem;"></i>
+                {% endif %}
+            </div>
+            <div class="flex-grow-1">
+                <p class="mb-1">{{ notification.message }}</p>
+                <small class="text-muted">
+                    {{ notification.created_at.strftime('%Y-%m-%d %H:%M') }}
+                    {% if not notification.is_read %}
+                    <span class="badge bg-primary ms-2">新</span>
+                    {% endif %}
+                </small>
+            </div>
+            {% if notification.note_id %}
+            <a href="{{ url_for('notes.view', note_id=notification.note_id) }}" class="btn btn-outline-primary btn-sm ms-2">
+                查看
+            </a>
+            {% elif notification.circle_id %}
+            <a href="{{ url_for('circles.view', circle_id=notification.circle_id) }}" class="btn btn-outline-primary btn-sm ms-2">
+                查看
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% if notifications.pages > 1 %}
+<nav aria-label="Page navigation">
+    <ul class="pagination justify-content-center">
+        {% if notifications.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('user.notifications', page=notifications.prev_num) }}">上一页</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">上一页</span></li>
+        {% endif %}
+        
+        {% for page_num in notifications.iter_pages() %}
+        {% if page_num %}
+        {% if page_num == notifications.page %}
+        <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+        {% else %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('user.notifications', page=page_num) }}">{{ page_num }}</a>
+        </li>
+        {% endif %}
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">...</span></li>
+        {% endif %}
+        {% endfor %}
+        
+        {% if notifications.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('user.notifications', page=notifications.next_num) }}">下一页</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">下一页</span></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-bell text-muted" style="font-size: 4rem;"></i>
+    <p class="text-muted mt-3">暂无通知</p>
+</div>
+{% endif %}
+{% endblock %}
